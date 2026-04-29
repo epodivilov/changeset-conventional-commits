@@ -1,0 +1,35 @@
+name: Merge Mate Sync
+on:
+  push:
+    branches: ["master"]
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      apply-policy:
+        description: "Apply policy"
+        required: true
+        type: choice
+        options:
+          - auto
+          - resolved-only
+          - review
+          - dry-run
+        default: review
+concurrency:
+  group: merge-mate-sync-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: write
+  pull-requests: write
+  id-token: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: gitkraken/merge-mate-action/sync@v0.4.0-rc.1
+        with:
+          apply-policy: ${{ inputs.apply-policy || 'auto' }}
+          ai-api-key: ${{ secrets.MERGE_MATE_API_KEY }}
+          confidence-threshold: 80
+          mode: merge
